@@ -1,22 +1,19 @@
-# Databases & Secrets
+# Ignore everything by default
+*
+
+# Allow required folders and Git files
+!*/
+!frontend/**
+!backend/**
+!.github/**
+!.gitignore
+
+# Ignore caches, databases, and secrets inside allowed folders
 *.db
 *.sqlite3
-database.db
-vault_secrets
-.env
-
-# Python Cache & Artifacts
 __pycache__/
 *.pyc
 .venv/
 venv/
-
-# Temporary / Junk Files
-full_codebase.txt
-Successfully
-*.log
-
-# System & IDE
-.DS_Store
-.idea/
-.vscode/
+.env
+vault_secrets
