@@ -1,4 +1,4 @@
-name: Workflow Security Scan
+name: DevSecOps & Security Pipeline
 
 on:
   push:
@@ -6,25 +6,81 @@ on:
   pull_request:
     branches: [ "main", "master" ]
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
-  security:
+  secret-scan:
+    name: 🔑 Secret Scanning (Gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks Secret Detector
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast-python:
+    name: 🛡️ Python SAST (Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: "3.11"
 
-      - name: Install Dependencies
+      - name: Run Bandit Code Analysis
         run: |
-          python -m pip install --upgrade pip
-          pip install bandit safety
+          pip install bandit
+          bandit -r backend/ -ll -ii
 
-      - name: Run Bandit (Code Vulnerability Scan)
-        run: bandit -r app/ -ll --exclude tests/
+  dependency-audit:
+    name: 📦 Dependency Vulnerability Audit (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Run Safety (Dependency Vulnerability Check)
-        run: safety check -r requirements.txt
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Dependency Audit
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+
+  container-security:
+    name: 🐳 Dockerfile Linting & Trivy Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Lint Dockerfile (Hadolint)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: backend/Dockerfile
+
+      - name: Build Docker Image
+        run: |
+          docker build -t skills-utilization:latest backend/
+
+      - name: Scan Image with Trivy (Fail on High/Critical)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'skills-utilization:latest'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
