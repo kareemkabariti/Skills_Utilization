@@ -38,3 +38,15 @@ services:
       - db
       - vault
     restart: always
+
+  frontend:
+    image: nginx:alpine
+    container_name: skills_utilization_frontend
+    ports:
+      - "80:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    restart: always
