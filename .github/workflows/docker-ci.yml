@@ -18,4 +18,4 @@ jobs:
 
       - name: Test Docker Build
         run: |
-          docker build -t skills-utilization:latest -f backend/Dockerfile backend/
+          docker build -t skills-utilization:latest -f backend/Dockerfile .
