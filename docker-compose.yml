@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: skills_utilization_db
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: skills_db
+    ports:
+      - "5432:5432"
+    restart: always
+
+  vault:
+    image: hashicorp/vault:1.17.6
+    container_name: vault
+    ports:
+      - "8200:8200"
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "root"
+    restart: always
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: skills_utilization_app
+    ports:
+      - "5000:5000"
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=user
+      - DB_PASSWORD=password
+      - DB_NAME=skills_db
+    depends_on:
+      - db
+      - vault
+    restart: always
